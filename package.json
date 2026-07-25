@@ -1,0 +1,21 @@
+{
+  "name": "reservewatch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Global oil supply & strategic stockpile risk monitor, backed by real EIA (US) and JODI (world) data.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "fetch:eia": "node scripts/fetch-eia.js",
+    "fetch:jodi": "node scripts/fetch-jodi.js",
+    "build:data": "node scripts/build-data.js",
+    "fetch-data": "npm run fetch:eia && npm run fetch:jodi && npm run build:data",
+    "serve": "http-server public -p 8080 -c-1"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

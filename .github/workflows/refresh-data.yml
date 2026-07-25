@@ -1,0 +1,69 @@
+name: Refresh reserve data
+
+on:
+  schedule:
+    # Mondays 06:00 UTC. EIA publishes weekly stocks on Wednesdays and JODI
+    # updates monthly around the 20th, so weekly is more than enough — this
+    # just needs to be more frequent than the data actually changes.
+    - cron: "0 6 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch EIA (US) data
+        id: fetch_eia
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+        run: npm run fetch:eia
+        continue-on-error: true
+
+      - name: Fetch JODI (world) data
+        id: fetch_jodi
+        env:
+          JODI_CSV_URL: ${{ secrets.JODI_CSV_URL }}
+        run: npm run fetch:jodi
+        continue-on-error: true
+
+      - name: Report fetch step outcomes
+        run: |
+          echo "EIA fetch: ${{ steps.fetch_eia.outcome }}"
+          echo "JODI fetch: ${{ steps.fetch_jodi.outcome }}"
+
+      - name: Build merged dataset
+        run: npm run build:data
+
+      - name: Commit and push if data changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- public/data/reserve-data.json; then
+            echo "No change in reserve-data.json — nothing to commit."
+            exit 0
+          fi
+          git add public/data/reserve-data.json
+          git commit -m "chore: refresh reserve data [skip ci]"
+          git push
+
+      # Data was already committed above if at least one source worked — this
+      # step just makes a partial failure visible (red X / notification)
+      # instead of silently shipping a half-updated dataset unnoticed.
+      - name: Fail job if any source failed
+        if: steps.fetch_eia.outcome == 'failure' || steps.fetch_jodi.outcome == 'failure'
+        run: |
+          echo "At least one data source failed this run — see the steps above."
+          exit 1

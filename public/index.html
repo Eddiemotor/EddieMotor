@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReserveWatch — Global Oil Supply Risk Monitor</title>
+  <meta name="description" content="Global oil reserve levels vs. 20-year norms, from real EIA and JODI data, rolled into a systemic risk read.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="viz-root">
+  <div class="wrap">
+
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark">RESERVE<span>WATCH</span></div>
+        <div class="brand-tagline">Global oil supply &amp; strategic stockpile monitor — reserve levels vs. 20-year norms, rolled into a systemic risk read.</div>
+      </div>
+      <div class="demo-pill" id="sourcePill">Loading…</div>
+    </header>
+
+    <div id="emptyState" class="empty-state" hidden>
+      <h2>No data yet</h2>
+      <p>The data pipeline hasn't produced <code>data/reserve-data.json</code> yet. Run <code>npm run fetch-data</code> locally (with a real <code>EIA_API_KEY</code> in <code>.env</code>), or trigger the <code>refresh-data</code> GitHub Action.</p>
+    </div>
+
+    <main id="app" hidden>
+
+    <section class="hero" aria-label="Global composite risk">
+      <div class="gauge-panel">
+        <svg id="gaugeSvg" viewBox="0 0 320 190" width="280" height="166" role="img" aria-label="Composite risk gauge"></svg>
+        <div class="gauge-readout">
+          <div class="gauge-value mono tabular" id="compositeValue">–</div>
+          <div class="gauge-label" id="compositeLabel">–</div>
+          <div class="gauge-sub" id="gaugeSub">composite risk, weighted by demand</div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="alert-banner" id="alertBanner">
+          <div class="alert-dot" id="alertDot"></div>
+          <div>
+            <strong id="alertTitle">—</strong>
+            <span id="alertDesc">—</span>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-tile">
+            <div class="stat-num tabular" id="statStressed">–</div>
+            <div class="stat-label">economies at High/Severe (4–5)</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-num tabular" id="statCover">–</div>
+            <div class="stat-label">demand-weighted reserve cover vs. norm</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-num tabular" id="statWorst">–</div>
+            <div class="stat-label">most-stressed major economy</div>
+          </div>
+        </div>
+        <p class="narrative" id="narrativeText"></p>
+        <p class="data-quality-note" id="dataQualityNote"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="eyebrow">Country risk board</span>
+        <h2>20 economies, ranked by reserve stress</h2>
+        <p class="section-desc">Each score is current stockpile level as a share of that country's own trailing norm (mean of all available real data), banded 1 (Low) to 5 (Severe). Sparklines show the same ratio against the 100% norm line.</p>
+      </div>
+      <div class="controls-row">
+        <input id="searchInput" type="search" placeholder="Filter by country or code…" aria-label="Filter countries">
+        <select id="sortSelect" aria-label="Sort countries">
+          <option value="risk">Sort: highest risk first</option>
+          <option value="riskAsc">Sort: lowest risk first</option>
+          <option value="name">Sort: name A–Z</option>
+          <option value="weight">Sort: global demand weight</option>
+        </select>
+      </div>
+      <div class="legend-row" id="bandLegend"></div>
+      <div class="country-grid" id="countryGrid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="eyebrow">Twenty-year heatmap</span>
+        <h2>Reserve-risk band by country and year</h2>
+        <p class="section-desc" id="heatmapDesc">Cell color is the risk band, not the raw percentage — hover a cell for the exact reading, or use the table view below. Blank cells mean no data was available for that country/year.</p>
+      </div>
+      <div class="heatmap-scroll">
+        <div id="heatmapGrid" class="heatmap-grid"></div>
+      </div>
+      <details class="table-toggle">
+        <summary>View underlying data as a table</summary>
+        <div class="data-table-scroll" id="dataTableWrap"></div>
+      </details>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <span class="eyebrow">Financial-market linkage</span>
+        <h2>Composite risk against known market shocks</h2>
+        <p class="section-desc">The composite score (1–5) plotted across the tracked years, with reference lines showing where the model's own crisis thresholds sit.</p>
+      </div>
+      <div class="timeline-panel">
+        <div class="timeline-chart-wrap">
+          <svg id="timelineSvg" viewBox="0 0 1080 360" role="img" aria-label="Composite risk score over time"></svg>
+          <div class="chart-tooltip" id="timelineTooltip"></div>
+        </div>
+        <div class="threshold-legend" id="thresholdLegend"></div>
+        <div class="disclaimer-box">
+          <strong>Read this as an indicator, not a forecast.</strong> The score-to-classification mapping (below) is a modeling choice. No single country's stockpile level has ever, by itself, caused a financial crisis; real episodes (2008, 2020, and others) had many compounding causes. "Crisis Territory" here means <em>the reserve-stress conditions historically associated with</em> systemic financial stress, not a live prediction of one.
+        </div>
+      </div>
+    </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <div>
+          <h3>Methodology</h3>
+          <p>Each country's <strong>reserve ratio</strong> is its current stockpile level as a percentage of its own trailing norm (the mean of every real data point available for that country, up to 20 years). That ratio maps to a 1–5 risk band:</p>
+          <ul id="bandTable"></ul>
+          <p>The <strong>composite score</strong> is each country's band, averaged and weighted by its estimated share of global oil demand. The <strong>alert banner</strong> also triggers independently if any systemically-important economy (G7 + China) hits High or Severe on its own.</p>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <p>United States figures (commercial crude stocks + Strategic Petroleum Reserve) come from the <a href="https://www.eia.gov/opendata/" target="_blank" rel="noopener">EIA Open Data API</a>. The other 19 economies' closing stocks come from the <a href="https://www.jodidata.org/oil/" target="_blank" rel="noopener">JODI-Oil World Database</a>, the free multi-country alternative to IEA's subscription-only member stock data.</p>
+          <p id="footerSourceStatus"></p>
+          <p id="footerMissing"></p>
+        </div>
+      </div>
+      <div class="footer-note" id="generatedNote"></div>
+    </footer>
+
+  </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
