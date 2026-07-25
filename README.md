@@ -3,7 +3,8 @@
 Global oil supply & strategic stockpile risk monitor. Tracks 20 major
 economies' oil reserves against their own trailing norm, bands each 1
 (Low)–5 (Severe), and rolls the result into a demand-weighted composite
-score with a crisis classification.
+score with a crisis classification — then compares that score against real
+credit-market stress data to see whether the two actually move together.
 
 Live at: `https://<your-org>.github.io/<repo>/` once GitHub Pages is enabled
 (see below).
@@ -14,14 +15,15 @@ Live at: `https://<your-org>.github.io/<repo>/` once GitHub Pages is enabled
 scripts/fetch-eia.js       → EIA API v2: US weekly commercial + SPR crude stocks
 scripts/fetch-eurostat.js  → Eurostat: DE/FR/IT/ES/NL official monthly stock levels
 scripts/fetch-jodi.js      → JODI-Oil World Database: remaining countries' closing stocks (+ fallback for the 5 above)
-scripts/build-data.js      → merges all three into public/data/reserve-data.json
+scripts/fetch-credit.js    → FRED: energy high-yield credit spread + a financial stress index
+scripts/build-data.js      → merges all four into public/data/reserve-data.json
 public/                    → static frontend that reads that one JSON file
 ```
 
 `public/data/reserve-data.json` is a committed, static file — the frontend
-never calls EIA, Eurostat, or JODI directly (browsers can't hold an API key
-safely, and JODI's CSV isn't CORS-enabled anyway). A GitHub Action re-runs
-the fetch pipeline on a schedule and commits the refreshed file.
+never calls EIA, Eurostat, JODI, or FRED directly (browsers can't hold an
+API key safely, and JODI's CSV isn't CORS-enabled anyway). A GitHub Action
+re-runs the fetch pipeline on a schedule and commits the refreshed file.
 
 All risk-band and composite-score logic lives in `scripts/lib/risk-model.js`
 and runs once, server-side, in `build-data.js`. The frontend (`public/app.js`)
@@ -55,23 +57,43 @@ strategic reserve levels — that's classified government policy, not a data-
 access gap. Its figure here is JODI's market estimate, not an official
 number; the in-app profile text says so.
 
+### Credit-market comparison
+
+- **[FRED](https://fred.stlouisfed.org/)** (Federal Reserve Bank of St.
+  Louis, free, no key cost). Two series, discovered by keyword search rather
+  than hardcoded IDs (see verification gap below): an energy-sector
+  high-yield credit spread, and a broad financial stress index.
+
+This is deliberately kept **separate from the risk score** — it doesn't
+change any country's band or the composite classification. It's rendered as
+a second chart in the "Financial-market linkage" section: both the
+composite score and the financial stress index are indexed to standard
+deviations from their own 20-year mean (never a dual-axis chart) so they're
+visually comparable despite being on unrelated scales, plus the actual
+Pearson correlation coefficients. With ~20 annual data points this is a
+small sample — read it as "these moved together historically," not a
+validated predictive or causal relationship. The in-app disclaimer says the
+same thing.
+
 ## ⚠️ Known verification gap
 
 The sandbox this project was built in has no network access to
-`api.eia.gov`, `jodidata.org`, or `ec.europa.eu` (blocked by egress
-policy — confirmed on two separately-isolated sessions, so it's the
-platform's policy, not a one-off), so `scripts/lib/eia-client.js`,
-`scripts/lib/jodi-client.js`, and `scripts/lib/eurostat-client.js` were
-written from each API's published documentation/conventions but **could
-not be exercised against the live services before being committed**. All
-three fail loudly with diagnostic output (the actual API response, the
-header/dimension list it saw, etc.) rather than silently producing wrong
-numbers if a route, facet, or column guess is off — see the comments at the
-top of each file. The Eurostat client is the least likely to be wrong: it
-implements the open JSON-stat 2.0 spec generically rather than guessing
-Eurostat-specific shortcuts, and only the category-code choices (e.g. which
-code means "crude oil") are guessed, discovered fresh from the API's own
-labels on every run.
+`api.eia.gov`, `jodidata.org`, `ec.europa.eu`, or `api.stlouisfed.org`
+(blocked by egress policy — confirmed on two separately-isolated sessions,
+so it's the platform's policy, not a one-off), so `scripts/lib/eia-client.js`,
+`scripts/lib/jodi-client.js`, `scripts/lib/eurostat-client.js`, and
+`scripts/lib/fred-client.js` were written from each API's published
+documentation/conventions but **could not be exercised against the live
+services before being committed**. All four fail loudly with diagnostic
+output (the actual API response, the header/dimension/candidate list it
+saw, etc.) rather than silently producing wrong numbers if a route, facet,
+column, or series-ID guess is off — see the comments at the top of each
+file. The Eurostat and FRED clients are the least likely to be wrong: both
+*search or introspect* the API for the right identifier by keyword at
+runtime rather than hardcoding one from memory (Eurostat via its
+self-describing dimension metadata; FRED via `series/search`) — only the
+keyword-matching logic is a guess, and it fails loud with the full
+candidate list when it can't pick confidently.
 
 The first `workflow_dispatch` run of `.github/workflows/refresh-data.yml`
 (from a real GitHub Actions runner, which does have normal internet access)
@@ -91,6 +113,10 @@ which step and why — most likely fixes:
   every candidate category code and label it saw for whichever dimension it
   couldn't confidently resolve. Adjust the keyword groups in
   `eurostat-client.js`'s `pickCategory()` calls accordingly.
+- **FRED**: same pattern — the error lists every candidate series `id` +
+  `title` from the search. Adjust the keyword groups in `fetch-credit.js`,
+  or set `FRED_ENERGY_HY_SERIES_ID` / `FRED_STRESS_SERIES_ID` directly to
+  skip search entirely.
 
 ## Setup
 
@@ -105,6 +131,9 @@ Repo → Settings → Secrets and variables → Actions → New repository secre
 - `EIA_API_KEY` — from step 1
 - `JODI_CSV_URL` — optional; only needed if the default guess in
   `scripts/lib/jodi-client.js` turns out to be wrong (see above)
+- `FRED_API_KEY` — free, from <https://fred.stlouisfed.org/docs/api/api_key.html>.
+  Optional: without it, the credit-market comparison section just doesn't
+  appear rather than breaking anything else.
 - Eurostat needs no key or secret — it's fully open.
 
 ### 3. Enable GitHub Pages
@@ -117,8 +146,8 @@ Repo → Settings → Pages → Source: **GitHub Actions**. One-time step;
 Locally:
 
 ```
-cp .env.example .env   # fill in EIA_API_KEY
-npm run fetch-data      # fetch:eia + fetch:jodi + fetch:eurostat + build:data
+cp .env.example .env   # fill in EIA_API_KEY (and FRED_API_KEY for the credit overlay)
+npm run fetch-data      # fetch:eia + fetch:jodi + fetch:eurostat + fetch:credit + build:data
 npm run serve            # http://localhost:8080
 ```
 
@@ -135,3 +164,7 @@ Territory" triggers if the composite crosses 3.5, or if two or more
 systemically-important economies (G7 + China) are independently at High
 (4/5) or worse — deliberately not a claim that any single country's
 stockpile level causes a financial crisis on its own.
+
+The credit-market comparison (composite score vs. FRED's financial stress
+index, both z-scored) is a separate overlay, not an input to the score
+above — see "Credit-market comparison" under Data sources.

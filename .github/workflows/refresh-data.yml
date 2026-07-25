@@ -44,11 +44,19 @@ jobs:
         run: npm run fetch:eurostat
         continue-on-error: true
 
+      - name: Fetch FRED (credit-market) data
+        id: fetch_credit
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: npm run fetch:credit
+        continue-on-error: true
+
       - name: Report fetch step outcomes
         run: |
           echo "EIA fetch: ${{ steps.fetch_eia.outcome }}"
           echo "JODI fetch: ${{ steps.fetch_jodi.outcome }}"
           echo "Eurostat fetch: ${{ steps.fetch_eurostat.outcome }}"
+          echo "FRED credit fetch: ${{ steps.fetch_credit.outcome }}"
 
       - name: Build merged dataset
         run: npm run build:data
@@ -69,7 +77,7 @@ jobs:
       # step just makes a partial failure visible (red X / notification)
       # instead of silently shipping a half-updated dataset unnoticed.
       - name: Fail job if any source failed
-        if: steps.fetch_eia.outcome == 'failure' || steps.fetch_jodi.outcome == 'failure' || steps.fetch_eurostat.outcome == 'failure'
+        if: steps.fetch_eia.outcome == 'failure' || steps.fetch_jodi.outcome == 'failure' || steps.fetch_eurostat.outcome == 'failure' || steps.fetch_credit.outcome == 'failure'
         run: |
           echo "At least one data source failed this run — see the steps above."
           exit 1

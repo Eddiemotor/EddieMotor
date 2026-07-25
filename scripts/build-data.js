@@ -7,6 +7,7 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { COUNTRIES, MAJOR_CODES } from "./lib/countries.js";
 import { bandFor, compositeScore, classify, toNormRatioSeries } from "./lib/risk-model.js";
+import { zScoreSeries, pearsonCorrelation } from "./lib/stats.js";
 
 const YEAR_END = new Date().getUTCFullYear();
 const YEAR_START = YEAR_END - 20;
@@ -52,10 +53,12 @@ async function main() {
   const eia = await readJsonIfExists("data/raw/eia-us.json");
   const jodi = await readJsonIfExists("data/raw/jodi-world.json");
   const eurostat = await readJsonIfExists("data/raw/eurostat-eu.json");
+  const credit = await readJsonIfExists("data/raw/fred-credit.json");
 
   if (!eia) console.warn("No data/raw/eia-us.json — run `npm run fetch:eia` first. US will be marked as missing data.");
   if (!jodi) console.warn("No data/raw/jodi-world.json — run `npm run fetch:jodi` first. Non-US countries will have no fallback source.");
   if (!eurostat) console.warn("No data/raw/eurostat-eu.json — run `npm run fetch:eurostat` first. EU countries will fall back to JODI only.");
+  if (!credit) console.warn("No data/raw/fred-credit.json — run `npm run fetch:credit` first. Credit-stress overlay will be omitted.");
 
   const countries = [];
 
@@ -135,6 +138,43 @@ async function main() {
 
   const classification = composite != null ? classify(composite, majorsAtFour, majorsAtFive) : null;
 
+  // Credit-market overlay: a real-data comparison alongside the composite
+  // score, not an input to it. Both credit series and the composite score
+  // are z-scored (standard deviations from each series' own 20-year mean)
+  // so they can share one chart axis despite being on unrelated scales —
+  // never a dual-axis chart. Correlation is computed on the raw (non
+  // z-scored) values, since Pearson's r is scale-invariant anyway.
+  let creditBlock = null;
+  if (credit) {
+    const buildSeries = (raw) => {
+      if (!raw?.observations?.length) return null;
+      const annual = annualSnapshot(raw.observations, YEARS);
+      const latest = [...raw.observations].sort((a, b) => String(a.period).localeCompare(String(b.period))).pop();
+      return {
+        seriesId: raw.id,
+        title: raw.title,
+        units: raw.units,
+        annual,
+        zScore: zScoreSeries(annual),
+        latest: { period: latest.period, value: latest.value }
+      };
+    };
+
+    const energyHighYield = buildSeries(credit.energyHighYield);
+    const financialStress = buildSeries(credit.financialStress);
+
+    creditBlock = {
+      fetchedAt: credit.fetchedAt,
+      compositeZScore: zScoreSeries(compositeSeries),
+      energyHighYield,
+      financialStress,
+      correlations: {
+        energyHighYield: energyHighYield ? pearsonCorrelation(compositeSeries, energyHighYield.annual) : null,
+        financialStress: financialStress ? pearsonCorrelation(compositeSeries, financialStress.annual) : null
+      }
+    };
+  }
+
   if (!withData.length) {
     console.error("No countries had usable data — refusing to overwrite public/data/reserve-data.json with an empty dataset.");
     process.exitCode = 1;
@@ -149,7 +189,8 @@ async function main() {
     sources: {
       eia: eia ? { fetchedAt: eia.fetchedAt, units: eia.units } : null,
       jodi: jodi ? { fetchedAt: jodi.fetchedAt, units: jodi.units } : null,
-      eurostat: eurostat ? { fetchedAt: eurostat.fetchedAt, product: eurostat.productLabel, unit: eurostat.unitLabel } : null
+      eurostat: eurostat ? { fetchedAt: eurostat.fetchedAt, product: eurostat.productLabel, unit: eurostat.unitLabel } : null,
+      credit: credit ? { fetchedAt: credit.fetchedAt } : null
     },
     dataQuality: {
       missingCountries,
@@ -165,7 +206,8 @@ async function main() {
     majorsAtFive,
     stressedCount,
     weightedCover,
-    worstMajorCode: worstMajor?.code ?? null
+    worstMajorCode: worstMajor?.code ?? null,
+    credit: creditBlock
   };
 
   await mkdir("public/data", { recursive: true });

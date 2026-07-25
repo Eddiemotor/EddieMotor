@@ -111,6 +111,18 @@
         <div class="disclaimer-box">
           <strong>Read this as an indicator, not a forecast.</strong> The score-to-classification mapping (below) is a modeling choice. No single country's stockpile level has ever, by itself, caused a financial crisis; real episodes (2008, 2020, and others) had many compounding causes. "Crisis Territory" here means <em>the reserve-stress conditions historically associated with</em> systemic financial stress, not a live prediction of one.
         </div>
+
+        <div id="creditSection" class="credit-section" hidden>
+          <h3>Credit-market comparison</h3>
+          <p class="section-desc">Real credit-market data from FRED, indexed to standard deviations from its own 20-year mean so it can share one axis with the composite score despite being on an unrelated scale.</p>
+          <div class="stat-row" id="creditStatsRow"></div>
+          <div class="timeline-chart-wrap">
+            <svg id="creditSvg" viewBox="0 0 1080 300" role="img" aria-label="Composite risk vs. financial stress index, indexed"></svg>
+            <div class="chart-tooltip" id="creditTooltip"></div>
+          </div>
+          <div class="threshold-legend" id="creditLegend"></div>
+          <p class="credit-caveat">Correlation is computed on ~20 annual data points — a small sample. This shows what moved together historically, not a validated predictive relationship, and correlation is not causation.</p>
+        </div>
       </div>
     </section>
 

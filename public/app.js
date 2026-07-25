@@ -390,6 +390,136 @@
   }
 
   /* ---------------------------------------------------------------
+   * Credit-market comparison
+   * ------------------------------------------------------------- */
+
+  function renderCreditSection() {
+    var section = document.getElementById("creditSection");
+    var credit = STATE.credit;
+    if (!credit || (!credit.energyHighYield && !credit.financialStress)) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+
+    var style = getComputedStyle(document.querySelector(".viz-root"));
+    var fmtR = function (r) { return r == null ? "not enough data" : (r >= 0 ? "+" : "") + r.toFixed(2); };
+
+    // Stat tiles
+    var stats = [];
+    if (credit.energyHighYield) {
+      stats.push({
+        num: credit.energyHighYield.latest.value + (credit.energyHighYield.units === "Percent" ? "%" : ""),
+        label: "energy credit spread (" + credit.energyHighYield.latest.period + ")"
+      });
+    }
+    stats.push({ num: fmtR(credit.correlations.financialStress), label: "correlation: risk vs. financial stress index" });
+    stats.push({ num: fmtR(credit.correlations.energyHighYield), label: "correlation: risk vs. energy credit spread" });
+
+    var statsRow = document.getElementById("creditStatsRow");
+    statsRow.innerHTML = stats.map(function (s) {
+      return '<div class="stat-tile"><div class="stat-num tabular">' + s.num + '</div><div class="stat-label">' + s.label + "</div></div>";
+    }).join("");
+
+    // Chart: composite z-score vs. financial-stress z-score (energy HY shown via stat tile only, to keep the chart to 2 series)
+    var svg = document.getElementById("creditSvg");
+    svg.innerHTML = "";
+    var W = 1080, H = 300;
+    var padL = 44, padR = 20, padT = 20, padB = 40;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var years = STATE.years;
+    var compositeZ = credit.compositeZScore;
+    var stressZ = credit.financialStress ? credit.financialStress.zScore : null;
+
+    var allVals = compositeZ.concat(stressZ || []).filter(function (v) { return v != null; });
+    var rawMin = Math.min.apply(null, allVals.concat([-1]));
+    var rawMax = Math.max.apply(null, allVals.concat([1]));
+    var pad = (rawMax - rawMin) * 0.15 || 1;
+    var yMin = rawMin - pad, yMax = rawMax + pad;
+
+    function xFor(i) { return padL + (i / (years.length - 1)) * plotW; }
+    function yFor(v) { return padT + (1 - (v - yMin) / (yMax - yMin)) * plotH; }
+
+    var zeroY = yFor(0);
+    svg.appendChild(el("line", { x1: padL, y1: zeroY, x2: W - padR, y2: zeroY, stroke: style.getPropertyValue("--baseline").trim(), "stroke-width": 1, "stroke-dasharray": "2,3" }));
+    var zeroLabel = el("text", { x: padL - 10, y: zeroY + 4, "text-anchor": "end", "font-size": "11", fill: style.getPropertyValue("--muted").trim(), "font-family": "ui-monospace, monospace" });
+    zeroLabel.textContent = "avg";
+    svg.appendChild(zeroLabel);
+
+    years.forEach(function (yv, i) {
+      if (yv % 2 !== 0) return;
+      var gx = xFor(i);
+      var t = el("text", { x: gx, y: H - padB + 18, "text-anchor": "middle", "font-size": "11", fill: style.getPropertyValue("--muted").trim(), "font-family": "ui-monospace, monospace" });
+      t.textContent = yv;
+      svg.appendChild(t);
+    });
+
+    function drawSeries(series, color) {
+      if (!series) return null;
+      var segments = [];
+      var current = [];
+      series.forEach(function (v, i) {
+        if (v == null) { if (current.length) segments.push(current); current = []; return; }
+        current.push([xFor(i), yFor(v)]);
+      });
+      if (current.length) segments.push(current);
+      segments.forEach(function (pts) {
+        var d = pts.map(function (p, i) { return (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+        svg.appendChild(el("path", { d: d, fill: "none", stroke: color, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      });
+      var lastSeg = segments[segments.length - 1];
+      if (lastSeg) {
+        var last = lastSeg[lastSeg.length - 1];
+        svg.appendChild(el("circle", { cx: last[0], cy: last[1], r: 4, fill: color }));
+      }
+      return segments;
+    }
+
+    drawSeries(compositeZ, style.getPropertyValue("--accent-2").trim());
+    if (stressZ) drawSeries(stressZ, style.getPropertyValue("--series-credit").trim());
+
+    var tooltip = document.getElementById("creditTooltip");
+    var hitLayer = el("rect", { x: padL, y: padT, width: plotW, height: plotH, fill: "transparent", "pointer-events": "all" });
+    var crosshair = el("line", { y1: padT, y2: H - padB, stroke: style.getPropertyValue("--muted").trim(), "stroke-width": 1, opacity: "0" });
+    svg.appendChild(crosshair);
+    svg.appendChild(hitLayer);
+
+    hitLayer.addEventListener("mousemove", function (e) {
+      var rect = svg.getBoundingClientRect();
+      var scaleX = W / rect.width;
+      var mx = (e.clientX - rect.left) * scaleX;
+      var idxFloat = ((mx - padL) / plotW) * (years.length - 1);
+      var idx = Math.max(0, Math.min(years.length - 1, Math.round(idxFloat)));
+      var px = xFor(idx);
+      crosshair.setAttribute("x1", px); crosshair.setAttribute("x2", px); crosshair.setAttribute("opacity", "0.6");
+      var scaleFactorX = rect.width / W, scaleFactorY = rect.height / H;
+      var cv = compositeZ[idx], sv = stressZ ? stressZ[idx] : null;
+      tooltip.style.left = (px * scaleFactorX) + "px";
+      tooltip.style.top = (yFor(cv != null ? cv : 0) * scaleFactorY) + "px";
+      tooltip.textContent = years[idx] + " — risk " + (cv != null ? (cv >= 0 ? "+" : "") + cv.toFixed(1) + "σ" : "n/a") +
+        (sv != null ? ", stress " + (sv >= 0 ? "+" : "") + sv.toFixed(1) + "σ" : "");
+      tooltip.classList.add("show");
+    });
+    hitLayer.addEventListener("mouseleave", function () {
+      crosshair.setAttribute("opacity", "0");
+      tooltip.classList.remove("show");
+    });
+
+    var legend = document.getElementById("creditLegend");
+    legend.innerHTML = "";
+    var l1 = document.createElement("div");
+    l1.className = "swatch";
+    l1.innerHTML = '<span class="line" style="background:var(--accent-2)"></span> Composite oil-reserve risk (z-score)';
+    legend.appendChild(l1);
+    if (stressZ) {
+      var l2 = document.createElement("div");
+      l2.className = "swatch";
+      l2.innerHTML = '<span class="line" style="background:var(--series-credit)"></span> ' + (credit.financialStress.title || "Financial stress index") + " (z-score)";
+      legend.appendChild(l2);
+    }
+  }
+
+  /* ---------------------------------------------------------------
    * Footer + header status
    * ------------------------------------------------------------- */
 
@@ -397,17 +527,17 @@
     var pill = document.getElementById("sourcePill");
     var generated = new Date(STATE.generatedAt);
     var ageDays = (Date.now() - generated.getTime()) / 86400000;
-    pill.textContent = "Live: EIA + JODI · updated " + generated.toISOString().slice(0, 10);
+    pill.textContent = "Live: real data · updated " + generated.toISOString().slice(0, 10);
     pill.classList.toggle("is-stale", ageDays > 10);
 
     document.getElementById("generatedNote").textContent =
       "Data generated " + generated.toISOString().replace("T", " ").slice(0, 16) + " UTC. Window: " + STATE.yearStart + "–" + STATE.yearEnd + ".";
 
-    var eia = STATE.sources && STATE.sources.eia;
-    var jodi = STATE.sources && STATE.sources.jodi;
+    var sources = STATE.sources || {};
+    var fmtFetched = function (s) { return s ? new Date(s.fetchedAt).toISOString().slice(0, 10) : "never"; };
     document.getElementById("footerSourceStatus").textContent =
-      "EIA data last fetched " + (eia ? new Date(eia.fetchedAt).toISOString().slice(0, 10) : "never") +
-      ". JODI data last fetched " + (jodi ? new Date(jodi.fetchedAt).toISOString().slice(0, 10) : "never") + ".";
+      "EIA last fetched " + fmtFetched(sources.eia) + ". Eurostat last fetched " + fmtFetched(sources.eurostat) +
+      ". JODI last fetched " + fmtFetched(sources.jodi) + ". FRED (credit overlay) last fetched " + fmtFetched(sources.credit) + ".";
 
     var missing = (STATE.dataQuality && STATE.dataQuality.missingCountries) || [];
     document.getElementById("footerMissing").textContent = missing.length
@@ -428,6 +558,7 @@
     renderHeatmap();
     renderDataTable();
     renderTimeline();
+    renderCreditSection();
   }
 
   async function loadData() {
