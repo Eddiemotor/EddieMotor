@@ -51,22 +51,44 @@ function sumAnnual(a, b) {
 async function main() {
   const eia = await readJsonIfExists("data/raw/eia-us.json");
   const jodi = await readJsonIfExists("data/raw/jodi-world.json");
+  const eurostat = await readJsonIfExists("data/raw/eurostat-eu.json");
 
   if (!eia) console.warn("No data/raw/eia-us.json — run `npm run fetch:eia` first. US will be marked as missing data.");
-  if (!jodi) console.warn("No data/raw/jodi-world.json — run `npm run fetch:jodi` first. Non-US countries will be marked as missing data.");
+  if (!jodi) console.warn("No data/raw/jodi-world.json — run `npm run fetch:jodi` first. Non-US countries will have no fallback source.");
+  if (!eurostat) console.warn("No data/raw/eurostat-eu.json — run `npm run fetch:eurostat` first. EU countries will fall back to JODI only.");
 
   const countries = [];
 
   for (const c of COUNTRIES) {
     let annualTotal = null;
+    let usedSource = null;
 
     if (c.source === "EIA" && eia) {
       const commercialAnnual = annualSnapshot(eia.commercial, YEARS);
       const sprAnnual = annualSnapshot(eia.spr, YEARS);
       annualTotal = sumAnnual(commercialAnnual, sprAnnual);
+      if (annualTotal.some((v) => v != null)) usedSource = "EIA";
+    } else if (c.source === "EUROSTAT") {
+      const eurostatSeries = eurostat?.countries?.[c.code];
+      if (eurostatSeries?.length) {
+        annualTotal = annualSnapshot(eurostatSeries, YEARS);
+        usedSource = "EUROSTAT";
+      } else {
+        // Eurostat fetch missed this country (or failed outright) — fall
+        // back to JODI rather than showing "no data" for a country JODI
+        // does actually cover.
+        const jodiSeries = jodi?.countries?.[c.code];
+        if (jodiSeries?.length) {
+          annualTotal = annualSnapshot(jodiSeries, YEARS);
+          usedSource = "JODI (Eurostat fallback)";
+        }
+      }
     } else if (c.source === "JODI" && jodi) {
       const rawSeries = jodi.countries?.[c.code];
-      if (rawSeries?.length) annualTotal = annualSnapshot(rawSeries, YEARS);
+      if (rawSeries?.length) {
+        annualTotal = annualSnapshot(rawSeries, YEARS);
+        usedSource = "JODI";
+      }
     }
 
     const hasAnyData = annualTotal && annualTotal.some((v) => v != null);
@@ -79,7 +101,7 @@ async function main() {
       profile: c.profile,
       weight: c.weight,
       isMajor: c.isMajor,
-      source: c.source,
+      source: usedSource,
       series: ratioSeries,
       current,
       band: current != null ? bandFor(current) : null,
@@ -126,7 +148,8 @@ async function main() {
     years: YEARS,
     sources: {
       eia: eia ? { fetchedAt: eia.fetchedAt, units: eia.units } : null,
-      jodi: jodi ? { fetchedAt: jodi.fetchedAt, units: jodi.units } : null
+      jodi: jodi ? { fetchedAt: jodi.fetchedAt, units: jodi.units } : null,
+      eurostat: eurostat ? { fetchedAt: eurostat.fetchedAt, product: eurostat.productLabel, unit: eurostat.unitLabel } : null
     },
     dataQuality: {
       missingCountries,

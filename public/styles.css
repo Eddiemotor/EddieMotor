@@ -204,6 +204,7 @@ summary:focus-visible, .country-card:focus-visible {
 
 .country-metrics { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); border-top: 1px dashed var(--border); padding-top: 8px; }
 .country-metrics b { color: var(--ink); font-family: ui-monospace, monospace; }
+.country-source { font-size: 10.5px; color: var(--muted); margin-top: 6px; letter-spacing: 0.02em; }
 
 /* ---------- heatmap ---------- */
 .heatmap-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }

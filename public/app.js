@@ -220,7 +220,8 @@
           "<span>current <b>" + (c.current != null ? Math.round(c.current) + "%" : "–") + "</b></span>" +
           "<span>norm <b>100%</b></span>" +
           "<span>demand wt. <b>" + c.weight + "%</b></span>" +
-        "</div>";
+        "</div>" +
+        (c.source ? '<div class="country-source">Source: ' + c.source + "</div>" : "");
       grid.appendChild(card);
     });
   }

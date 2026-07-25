@@ -4,12 +4,17 @@
 // data/raw/jodi-world.json for build-data.js to consume. See
 // scripts/lib/jodi-client.js for the caveat about the download URL being
 // unverified against the live site.
+//
+// This includes the 5 countries whose *primary* source is Eurostat
+// (Germany, France, Italy, Spain, Netherlands) — JODI doubles as their
+// fallback if the Eurostat fetch fails or misses a country, so we still
+// want fresh JODI data for them, not just the 14 JODI-primary countries.
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { fetchJodiCrudeClosingStocks } from "./lib/jodi-client.js";
 import { COUNTRIES } from "./lib/countries.js";
 
-const TARGETS = COUNTRIES.filter((c) => c.source === "JODI");
+const TARGETS = COUNTRIES.filter((c) => c.source !== "EIA");
 
 function normalizeName(s) {
   return String(s || "").trim().toLowerCase();
