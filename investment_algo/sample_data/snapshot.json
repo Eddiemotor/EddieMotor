@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "label": "ILLUSTRATIVE PLACEHOLDER SNAPSHOT -- NOT LIVE DATA",
+    "as_of": "2026-Q2 (illustrative)",
+    "disclaimer": "These figures are hand-picked to be plausible-looking so the pipeline can be demonstrated end-to-end without network access. They are NOT real economic data. Replace with live sources (see data_sources/*.py) or your own research before relying on any output for real decisions."
+  },
+  "macro": {
+    "NZ": {"gdp_growth_yoy_pct": 0.9, "inflation_yoy_pct": 2.7, "unemployment_pct": 5.2, "gdp_growth_trend": "slowing"},
+    "Australia": {"gdp_growth_yoy_pct": 1.8, "inflation_yoy_pct": 2.9, "unemployment_pct": 4.2, "gdp_growth_trend": "stable"},
+    "United States": {"gdp_growth_yoy_pct": 2.1, "inflation_yoy_pct": 2.6, "unemployment_pct": 4.3, "gdp_growth_trend": "stable"},
+    "China": {"gdp_growth_yoy_pct": 4.6, "inflation_yoy_pct": 0.4, "unemployment_pct": 5.1, "gdp_growth_trend": "slowing"},
+    "Europe": {"gdp_growth_yoy_pct": 1.0, "inflation_yoy_pct": 2.2, "unemployment_pct": 6.3, "gdp_growth_trend": "stable"},
+    "Japan": {"gdp_growth_yoy_pct": 0.7, "inflation_yoy_pct": 2.1, "unemployment_pct": 2.5, "gdp_growth_trend": "improving"},
+    "Emerging Markets ex-China": {"gdp_growth_yoy_pct": 3.9, "inflation_yoy_pct": 5.8, "unemployment_pct": 7.0, "gdp_growth_trend": "stable"}
+  },
+  "markets": {
+    "NZ": {"yield_curve_10y_2y_bps": 25, "equity_12m_momentum_pct": 3.0, "credit_spread_ig_bps": 145, "equity_valuation_percentile": 50},
+    "Australia": {"yield_curve_10y_2y_bps": 30, "equity_12m_momentum_pct": 8.0, "credit_spread_ig_bps": 120, "equity_valuation_percentile": 62},
+    "United States": {"yield_curve_10y_2y_bps": 45, "equity_12m_momentum_pct": 14.0, "credit_spread_ig_bps": 95, "equity_valuation_percentile": 85},
+    "China": {"yield_curve_10y_2y_bps": 55, "equity_12m_momentum_pct": -2.0, "credit_spread_ig_bps": 180, "equity_valuation_percentile": 30},
+    "Europe": {"yield_curve_10y_2y_bps": 60, "equity_12m_momentum_pct": 6.0, "credit_spread_ig_bps": 110, "equity_valuation_percentile": 55},
+    "Japan": {"yield_curve_10y_2y_bps": 70, "equity_12m_momentum_pct": 11.0, "credit_spread_ig_bps": 90, "equity_valuation_percentile": 60},
+    "Emerging Markets ex-China": {"yield_curve_10y_2y_bps": 80, "equity_12m_momentum_pct": 5.0, "credit_spread_ig_bps": 260, "equity_valuation_percentile": 40}
+  },
+  "liquidity": {
+    "NZ": {"m2_growth_yoy_pct": 3.8, "policy_rate_pct": 3.25, "real_policy_rate_pct": 0.55, "central_bank_stance": "neutral-to-easing"},
+    "Australia": {"m2_growth_yoy_pct": 4.5, "policy_rate_pct": 3.85, "real_policy_rate_pct": 0.95, "central_bank_stance": "neutral"},
+    "United States": {"m2_growth_yoy_pct": 3.9, "policy_rate_pct": 4.00, "real_policy_rate_pct": 1.40, "central_bank_stance": "neutral"},
+    "China": {"m2_growth_yoy_pct": 7.2, "policy_rate_pct": 3.00, "real_policy_rate_pct": 2.60, "central_bank_stance": "easing"},
+    "Europe": {"m2_growth_yoy_pct": 3.0, "policy_rate_pct": 2.25, "real_policy_rate_pct": 0.05, "central_bank_stance": "easing"},
+    "Japan": {"m2_growth_yoy_pct": 2.4, "policy_rate_pct": 0.75, "real_policy_rate_pct": -1.35, "central_bank_stance": "tightening"},
+    "Emerging Markets ex-China": {"m2_growth_yoy_pct": 9.5, "policy_rate_pct": 8.50, "real_policy_rate_pct": 2.70, "central_bank_stance": "mixed"}
+  },
+  "debt_cycle": {
+    "NZ": {"private_debt_to_gdp_pct": 165, "credit_growth_yoy_pct": 3.5, "household_debt_service_ratio_pct": 13.8},
+    "Australia": {"private_debt_to_gdp_pct": 185, "credit_growth_yoy_pct": 5.0, "household_debt_service_ratio_pct": 15.0},
+    "United States": {"private_debt_to_gdp_pct": 150, "credit_growth_yoy_pct": 4.2, "household_debt_service_ratio_pct": 11.2},
+    "China": {"private_debt_to_gdp_pct": 200, "credit_growth_yoy_pct": 8.5, "household_debt_service_ratio_pct": 14.5},
+    "Europe": {"private_debt_to_gdp_pct": 140, "credit_growth_yoy_pct": 2.0, "household_debt_service_ratio_pct": 10.5},
+    "Japan": {"private_debt_to_gdp_pct": 160, "credit_growth_yoy_pct": 1.5, "household_debt_service_ratio_pct": 9.0},
+    "Emerging Markets ex-China": {"private_debt_to_gdp_pct": 95, "credit_growth_yoy_pct": 11.0, "household_debt_service_ratio_pct": 12.0}
+  },
+  "geopolitical": {
+    "global": {"geopolitical_risk_index": 58, "conflict_intensity_trend": "elevated/stable", "trade_restriction_count_yoy_change": 14},
+    "NZ": {"geopolitical_risk_index": 34, "conflict_intensity_trend": "low", "trade_restriction_count_yoy_change": 1},
+    "Australia": {"geopolitical_risk_index": 40, "conflict_intensity_trend": "low", "trade_restriction_count_yoy_change": 2},
+    "United States": {"geopolitical_risk_index": 55, "conflict_intensity_trend": "elevated", "trade_restriction_count_yoy_change": 20},
+    "China": {"geopolitical_risk_index": 62, "conflict_intensity_trend": "elevated", "trade_restriction_count_yoy_change": 18},
+    "Europe": {"geopolitical_risk_index": 65, "conflict_intensity_trend": "elevated (regional conflict exposure)", "trade_restriction_count_yoy_change": 10},
+    "Japan": {"geopolitical_risk_index": 48, "conflict_intensity_trend": "moderate", "trade_restriction_count_yoy_change": 6},
+    "Emerging Markets ex-China": {"geopolitical_risk_index": 60, "conflict_intensity_trend": "elevated/mixed", "trade_restriction_count_yoy_change": 9}
+  },
+  "climate": {
+    "global": {"enso_state": "weak La Nina", "enso_trend": "developing"},
+    "NZ": {"drought_anomaly_index": -0.2, "growing_season_outlook": "broadly favorable", "extreme_weather_events_yoy_change": 1},
+    "Australia": {"drought_anomaly_index": -0.6, "growing_season_outlook": "mixed, drier east coast risk", "extreme_weather_events_yoy_change": 3},
+    "United States": {"drought_anomaly_index": -0.3, "growing_season_outlook": "favorable midwest", "extreme_weather_events_yoy_change": 2},
+    "China": {"drought_anomaly_index": -0.4, "growing_season_outlook": "mixed", "extreme_weather_events_yoy_change": 4},
+    "Europe": {"drought_anomaly_index": -0.5, "growing_season_outlook": "mixed, southern drought risk", "extreme_weather_events_yoy_change": 3},
+    "Japan": {"drought_anomaly_index": 0.1, "growing_season_outlook": "favorable", "extreme_weather_events_yoy_change": 1},
+    "Emerging Markets ex-China": {"drought_anomaly_index": -0.7, "growing_season_outlook": "unfavorable in parts (South Asia/Africa drought risk)", "extreme_weather_events_yoy_change": 5}
+  },
+  "alternative": {
+    "global": {"baltic_dry_index": 1820, "baltic_dry_index_change_pct_3m": 9.0, "copper_gold_ratio_percentile": 38, "semiconductor_billings_yoy_pct": 7.5, "container_freight_rate_change_pct_3m": 4.0},
+    "NZ": {"gdt_dairy_price_index_change_pct_3m": 2.4, "net_migration_annual": 38000, "house_price_income_ratio": 8.0, "electricity_demand_yoy_pct": 1.0},
+    "Australia": {"iron_ore_price_change_pct_3m": -3.0, "net_migration_annual": 300000, "house_price_income_ratio": 8.6, "electricity_demand_yoy_pct": 1.6},
+    "United States": {"electricity_demand_yoy_pct": 2.8, "job_openings_trend": "cooling", "net_migration_annual": 900000},
+    "China": {"electricity_demand_yoy_pct": 5.5, "property_starts_yoy_pct": -8.0, "youth_unemployment_pct": 16.5},
+    "Europe": {"electricity_demand_yoy_pct": 0.5, "natural_gas_storage_pct_of_capacity": 68},
+    "Japan": {"electricity_demand_yoy_pct": 0.8, "tourist_arrivals_yoy_pct": 12.0},
+    "Emerging Markets ex-China": {"electricity_demand_yoy_pct": 6.0, "fx_reserves_change_pct_yoy": -2.5}
+  },
+  "demographics": {
+    "NZ": {"working_age_ratio_pct": 64.5, "median_age": 38, "dependency_ratio_trend": "rising"},
+    "Australia": {"working_age_ratio_pct": 65.5, "median_age": 38, "dependency_ratio_trend": "rising"},
+    "United States": {"working_age_ratio_pct": 64.8, "median_age": 39, "dependency_ratio_trend": "rising slowly"},
+    "China": {"working_age_ratio_pct": 62.0, "median_age": 40, "dependency_ratio_trend": "rising fast"},
+    "Europe": {"working_age_ratio_pct": 63.0, "median_age": 45, "dependency_ratio_trend": "rising fast"},
+    "Japan": {"working_age_ratio_pct": 58.5, "median_age": 49, "dependency_ratio_trend": "rising fast, high base"},
+    "Emerging Markets ex-China": {"working_age_ratio_pct": 66.5, "median_age": 28, "dependency_ratio_trend": "falling (demographic dividend)"}
+  },
+  "empire_cycle": {
+    "United States": {"reserve_currency": 9, "innovation_tech": 9, "military": 10, "trade_share": 6, "financial_center": 9, "education": 6, "cost_competitiveness": 4, "debt_trajectory": 3, "trajectory": "late-stage dominant, relative decline"},
+    "China": {"reserve_currency": 3, "innovation_tech": 8, "military": 8, "trade_share": 9, "financial_center": 5, "education": 7, "cost_competitiveness": 6, "debt_trajectory": 3, "trajectory": "rising power, decelerating growth, high internal debt"},
+    "Europe": {"reserve_currency": 6, "innovation_tech": 6, "military": 5, "trade_share": 7, "financial_center": 6, "education": 7, "cost_competitiveness": 4, "debt_trajectory": 4, "trajectory": "stable, structurally slow growth"},
+    "Japan": {"reserve_currency": 4, "innovation_tech": 7, "military": 4, "trade_share": 5, "financial_center": 5, "education": 8, "cost_competitiveness": 5, "debt_trajectory": 2, "trajectory": "stable, demographic headwind, cyclical improvement"},
+    "NZ": {"reserve_currency": 1, "innovation_tech": 5, "military": 2, "trade_share": 2, "financial_center": 2, "education": 7, "cost_competitiveness": 5, "debt_trajectory": 5, "trajectory": "small open economy, high institutional quality, commodity/China-linked"},
+    "Australia": {"reserve_currency": 2, "innovation_tech": 5, "military": 3, "trade_share": 3, "financial_center": 4, "education": 7, "cost_competitiveness": 5, "debt_trajectory": 4, "trajectory": "small open economy, resource-linked, China-linked"},
+    "Emerging Markets ex-China": {"reserve_currency": 2, "innovation_tech": 4, "military": 3, "trade_share": 5, "financial_center": 3, "education": 5, "cost_competitiveness": 7, "debt_trajectory": 5, "trajectory": "heterogeneous, generally rising working-age share"}
+  }
+}
