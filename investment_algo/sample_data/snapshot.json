@@ -87,5 +87,20 @@
     "NZ": {"reserve_currency": 1, "innovation_tech": 5, "military": 2, "trade_share": 2, "financial_center": 2, "education": 7, "cost_competitiveness": 5, "debt_trajectory": 5, "trajectory": "small open economy, high institutional quality, commodity/China-linked"},
     "Australia": {"reserve_currency": 2, "innovation_tech": 5, "military": 3, "trade_share": 3, "financial_center": 4, "education": 7, "cost_competitiveness": 5, "debt_trajectory": 4, "trajectory": "small open economy, resource-linked, China-linked"},
     "Emerging Markets ex-China": {"reserve_currency": 2, "innovation_tech": 4, "military": 3, "trade_share": 5, "financial_center": 3, "education": 5, "cost_competitiveness": 7, "debt_trajectory": 5, "trajectory": "heterogeneous, generally rising working-age share"}
+  },
+  "smart_money": {
+    "global": {
+      "congress_net_buy_ratio": 0.54,
+      "congress_disclosure_lag_note": "STOCK Act filings are typically 30-45 days delayed; treat as a lagging, not real-time, signal",
+      "top_sectors_bought_illustrative": ["technology/AI infrastructure", "energy"],
+      "top_sectors_sold_illustrative": ["regional banks"]
+    },
+    "NZ": {"flow_score": 0.1, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- refresh from NZ Register of Pecuniary Interests of MPs (parliament.nz) and public wealth reporting; no notable public shift assumed here", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- NZ Super Fund publishes holdings; no notable shift assumed here"},
+    "Australia": {"flow_score": 0.2, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- refresh from AFR Rich List / public family-office reporting", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- Future Fund publishes annual holdings"},
+    "United States": {"flow_score": 0.3, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- refresh from SEC 13F filings of tracked family offices (see data_sources/smart_money.py FAMILY_OFFICE_CIKS)", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- Gulf/Asian SWFs are large holders of US-listed equities per 13F data"},
+    "China": {"flow_score": -0.2, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- limited public disclosure regime for private/political-family wealth", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- CIC (China Investment Corporation) holdings are only partially disclosed"},
+    "Europe": {"flow_score": 0.0, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- refresh from national MP registers of interest and public wealth reporting", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- Norway's NBIM/GPFG publishes full holdings annually, the most transparent SWF globally"},
+    "Japan": {"flow_score": 0.1, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- limited public family-office disclosure regime", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- GPIF is a pension fund, not a SWF, but publishes holdings"},
+    "Emerging Markets ex-China": {"flow_score": 0.15, "family_office_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- heterogeneous disclosure regimes by country", "sovereign_wealth_flow_narrative": "ILLUSTRATIVE PLACEHOLDER -- Gulf SWFs (PIF, QIA, ADIA, Mubadala) increasingly allocate to EM and private markets per public reporting"}
   }
 }

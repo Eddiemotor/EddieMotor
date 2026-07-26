@@ -39,20 +39,23 @@ CATEGORIES = [
     "geopolitical",              # conflict intensity, geopolitical risk index
     "climate",                     # weather/climate anomalies relevant to commodities
     "alternative",                   # freight rates, electricity demand, migration, etc.
+    "smart_money",                     # 'follow the money': public disclosures of political-family
+                                         # and family-office/SWF positioning (see data_sources/smart_money.py)
 ]
 
 # Base weight of each category in the composite score. Must be positive;
 # they are renormalised at combine-time so they don't need to sum to 1.
 CATEGORY_BASE_WEIGHT = {
-    "macro": 0.18,
-    "markets": 0.18,
-    "liquidity": 0.14,
-    "debt_cycle": 0.14,
-    "kondratiev": 0.05,
-    "demographics_empire": 0.10,
-    "geopolitical": 0.10,
-    "climate": 0.06,
+    "macro": 0.17,
+    "markets": 0.17,
+    "liquidity": 0.13,
+    "debt_cycle": 0.13,
+    "kondratiev": 0.04,
+    "demographics_empire": 0.09,
+    "geopolitical": 0.09,
+    "climate": 0.05,
     "alternative": 0.05,
+    "smart_money": 0.08,
 }
 
 # How relevant each category is to each asset class (0 = irrelevant,
@@ -62,22 +65,22 @@ ASSET_CLASS_RELEVANCE = {
     "Equities": {
         "macro": 1.0, "markets": 1.0, "liquidity": 0.9, "debt_cycle": 0.8,
         "kondratiev": 0.6, "demographics_empire": 0.8, "geopolitical": 0.7,
-        "climate": 0.3, "alternative": 0.6,
+        "climate": 0.3, "alternative": 0.6, "smart_money": 0.9,
     },
     "Government Bonds": {
         "macro": 0.9, "markets": 1.0, "liquidity": 1.0, "debt_cycle": 1.0,
         "kondratiev": 0.4, "demographics_empire": 0.5, "geopolitical": 0.6,
-        "climate": 0.1, "alternative": 0.3,
+        "climate": 0.1, "alternative": 0.3, "smart_money": 0.3,
     },
     "Real Estate / REITs": {
         "macro": 0.8, "markets": 0.7, "liquidity": 1.0, "debt_cycle": 0.9,
         "kondratiev": 0.3, "demographics_empire": 0.9, "geopolitical": 0.4,
-        "climate": 0.4, "alternative": 0.6,
+        "climate": 0.4, "alternative": 0.6, "smart_money": 0.6,
     },
     "Commodities": {
         "macro": 0.7, "markets": 0.5, "liquidity": 0.6, "debt_cycle": 0.5,
         "kondratiev": 0.8, "demographics_empire": 0.5, "geopolitical": 0.9,
-        "climate": 1.0, "alternative": 0.9,
+        "climate": 1.0, "alternative": 0.9, "smart_money": 0.4,
     },
     "Precious Metals": {
         # Negative weights mark an *inverse* relationship: category scores are
@@ -86,12 +89,12 @@ ASSET_CLASS_RELEVANCE = {
         # deleveraging, negative real rates), so those categories flip sign here.
         "macro": 0.3, "markets": 0.3, "liquidity": 1.0, "debt_cycle": -0.9,
         "kondratiev": 0.6, "demographics_empire": 0.2, "geopolitical": -1.0,
-        "climate": 0.1, "alternative": 0.3,
+        "climate": 0.1, "alternative": 0.3, "smart_money": 0.3,
     },
     "Cash / FX": {
         "macro": 0.6, "markets": 0.5, "liquidity": 0.8, "debt_cycle": -0.7,
         "kondratiev": 0.2, "demographics_empire": 0.5, "geopolitical": -0.8,
-        "climate": 0.1, "alternative": 0.4,
+        "climate": 0.1, "alternative": 0.4, "smart_money": 0.3,
     },
 }
 

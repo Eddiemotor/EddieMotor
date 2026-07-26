@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from .. import config
 from ..cycles.kondratiev import assess_kondratiev
+from ..data_sources import smart_money
 from ..data_sources.base import load_snapshot
 
 
@@ -39,6 +40,41 @@ def generate_report(signals_by_region: dict, composite_results: list, year: int,
     lines.append(f"- **Kondratiev wave season**: {kond.season} -- {kond.implication}")
     for r in kond.rationale:
         lines.append(f"  - {r}")
+    lines.append("")
+
+    congress_sentiment = smart_money.get_congress_trade_sentiment(demo)
+    lines.append("## Follow the money (public disclosures only)")
+    lines.append("")
+    lines.append("Built exclusively from public, legally-mandated disclosure regimes -- US Congress")
+    lines.append("STOCK Act filings (which include spouses' trades), SEC 13F family-office filings, and")
+    lines.append("sovereign wealth fund reporting. Not a surveillance feed of anyone's private finances,")
+    lines.append("and inherently lagging (STOCK Act disclosures run 30-45 days behind).")
+    lines.append("")
+    lines.append(f"- **US Congress (STOCK Act) net-buy ratio**: {congress_sentiment.get('congress_net_buy_ratio', 'n/a')} "
+                 f"_(source: {congress_sentiment.get('_source', 'n/a')})_")
+    if congress_sentiment.get("top_sectors_bought_illustrative"):
+        lines.append(f"  - sectors recently bought (illustrative): {', '.join(congress_sentiment['top_sectors_bought_illustrative'])}")
+    if congress_sentiment.get("top_sectors_sold_illustrative"):
+        lines.append(f"  - sectors recently sold (illustrative): {', '.join(congress_sentiment['top_sectors_sold_illustrative'])}")
+    if congress_sentiment.get("_note"):
+        lines.append(f"  - _data note: {congress_sentiment['_note']}_")
+    lines.append("")
+    fo_signal = smart_money.get_family_office_13f_signal(demo)
+    tracked = fo_signal.get("tracked_family_offices")
+    lines.append(f"- **Tracked family offices (SEC 13F)**: {tracked if tracked else 'none configured -- see FAMILY_OFFICE_CIKS in data_sources/smart_money.py'}")
+    lines.append("")
+    lines.append("Per-region family-office / sovereign-wealth context (manually curated -- refresh from")
+    lines.append("public sources periodically, see `data_sources/smart_money.py`):")
+    lines.append("")
+    for region in config.REGIONS:
+        region_flow = smart_money.get_smart_money(region, demo)
+        if not (region_flow.get("family_office_flow_narrative") or region_flow.get("sovereign_wealth_flow_narrative")):
+            continue
+        lines.append(f"- **{region}** (flow score {region_flow.get('flow_score', 0):+.2f}):")
+        if region_flow.get("family_office_flow_narrative"):
+            lines.append(f"  - family offices: {region_flow['family_office_flow_narrative']}")
+        if region_flow.get("sovereign_wealth_flow_narrative"):
+            lines.append(f"  - sovereign wealth / dynastic capital: {region_flow['sovereign_wealth_flow_narrative']}")
     lines.append("")
 
     lines.append("## Allocation tilt matrix")

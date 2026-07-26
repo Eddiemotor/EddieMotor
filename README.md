@@ -78,9 +78,9 @@ tests/                            unit tests for the scoring math and cycle mode
    can be *negative* -- e.g. gold's relevance to "geopolitical" and
    "debt_cycle" is negative because gold tends to do well when those
    readings are *bad* (flight to safety), unlike growth assets.
-5. **Report** (`report/generate.py`) renders an allocation tilt matrix, a
-   per-region breakdown with every contributing factor and its rationale,
-   and an NZ-specific deep dive.
+5. **Report** (`report/generate.py`) renders a dedicated "follow the money"
+   section, an allocation tilt matrix, a per-region breakdown with every
+   contributing factor and its rationale, and an NZ-specific deep dive.
 
 ## Signal categories and what feeds them
 
@@ -95,11 +95,47 @@ tests/                            unit tests for the scoring math and cycle mode
 | `geopolitical` | Conflict & geopolitical risk | Geopolitical risk index, conflict intensity trend, trade-restriction count |
 | `climate` | Weather/climate relevant to commodities & agriculture | Drought anomaly, growing-season outlook, extreme-weather event count, ENSO state |
 | `alternative` | Non-mainstream leading indicators | Baltic Dry Index, semiconductor billings, electricity demand, GDT dairy auction prices, copper/gold ratio, container freight rates |
+| `smart_money` | "Follow the money" -- political-family and family-office/SWF positioning | US Congress STOCK Act disclosed trades (incl. spouses), SEC 13F family-office filings, sovereign wealth fund narratives |
 
-Weights live in `config.CATEGORY_BASE_WEIGHT` and default to: macro 18%,
-markets 18%, liquidity 14%, debt_cycle 14%, demographics_empire 10%,
-geopolitical 10%, climate 6%, kondratiev 5%, alternative 5%. **These are
-starting opinions, not calibrated constants** -- revisit them periodically.
+Weights live in `config.CATEGORY_BASE_WEIGHT` and default to: macro 17%,
+markets 17%, liquidity 13%, debt_cycle 13%, demographics_empire 9%,
+geopolitical 9%, smart_money 8%, climate 5%, alternative 5%, kondratiev 4%.
+**These are starting opinions, not calibrated constants** -- revisit them
+periodically.
+
+## Follow the money: political families & family offices
+
+You asked for a feature that tracks where powerful families and heads-of-state
+families invest. Built the way this actually can be done responsibly: **only
+from public, legally-mandated disclosure regimes**, never from tracking
+anyone's private finances.
+
+- **US Congress (STOCK Act)**: members of Congress *and their spouses* must
+  disclose securities transactions within 30-45 days. `data_sources/smart_money.py`
+  pulls this live and keyless from House Stock Watcher / Senate Stock Watcher
+  (open-data mirrors of the official disclosures) and computes a net buy/sell
+  ratio from the most recent filings. This is the most complete
+  "politically-connected family money" dataset that exists in machine-readable
+  form -- and it's US-specific, so it's applied at full weight to the United
+  States and as a damped ("spillover") signal elsewhere.
+- **Family offices (SEC 13F)**: any institutional manager with >$100M in US
+  equities, including most large family offices, must file quarterly holdings
+  with the SEC. `FAMILY_OFFICE_CIKS` in `data_sources/smart_money.py` is
+  **empty by default on purpose** -- populate it yourself with CIKs you've
+  verified at SEC EDGAR (instructions in the module) before relying on this
+  part; the code refuses to fabricate or guess filer IDs.
+- **Sovereign wealth funds**: a proxy for ruling-family/state capital
+  (especially in the Gulf, where SWFs are closely tied to the ruling family)
+  and state capital elsewhere (Norway's NBIM/GPFG, Singapore's GIC/Temasek,
+  China's CIC). No uniform live API exists, so this stays as a manually
+  curated per-region narrative in `sample_data/snapshot.json` -- refresh it
+  from each fund's own annual disclosures.
+- **What this deliberately does NOT do**: track private wealth, offshore
+  trusts, or anything outside the disclosure regimes above. That would be
+  unverifiable, likely inaccurate, and cross into surveillance of individuals
+  rather than "follow the public record" -- not something this tool does.
+- **Disclosure lag**: STOCK Act filings run 30-45 days behind actual trades.
+  Treat this whole category as a lagging sentiment signal, not a real-time feed.
 
 ## Historical cycle models
 
@@ -141,6 +177,9 @@ starting opinions, not calibrated constants** -- revisit them periodically.
 | `data_sources/geopolitical.py` | ACLED | Yes -- `ACLED_API_KEY` + `ACLED_EMAIL` |
 | `data_sources/alternative.py` | none wired up yet | n/a -- see module docstring |
 | `data_sources/debt.py`, `data_sources/empire.py` | none (slow-moving, manually curated) | n/a |
+| `data_sources/smart_money.py` (Congress STOCK Act sentiment) | House/Senate Stock Watcher (open data) | No |
+| `data_sources/smart_money.py` (family-office 13F) | SEC EDGAR | No key, but requires you to supply verified CIKs -- see `FAMILY_OFFICE_CIKS` |
+| `data_sources/smart_money.py` (SWF/family narratives) | none (manually curated) | n/a |
 
 Get a free FRED key at https://fred.stlouisfed.org/docs/api/api_key.html and
 a free ACLED key at https://acleddata.com/register/, then:

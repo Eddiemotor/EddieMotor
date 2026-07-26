@@ -3,7 +3,7 @@ import unittest
 from investment_algo import config
 from investment_algo.scoring import Indicator, clip
 from investment_algo.scoring.composite import compute_composite
-from investment_algo.scoring.signals import compute_region_signals
+from investment_algo.scoring.signals import compute_region_signals, score_smart_money
 
 
 class TestClip(unittest.TestCase):
@@ -47,6 +47,25 @@ class TestComposite(unittest.TestCase):
             result = compute_composite("NZ", asset_class, signals)
             self.assertGreaterEqual(result.score, -2.0)
             self.assertLessEqual(result.score, 2.0)
+
+
+class TestSmartMoney(unittest.TestCase):
+    def test_us_gets_full_weight_spillover(self):
+        region_flow = {"flow_score": 0.0}
+        bullish_congress = {"congress_net_buy_ratio": 0.9, "sample_size": 100}
+        us = score_smart_money("United States", region_flow, bullish_congress)
+        nz = score_smart_money("NZ", region_flow, bullish_congress)
+        self.assertGreater(us.score, nz.score)
+
+    def test_positive_flow_score_dominates_when_congress_neutral(self):
+        result = score_smart_money("NZ", {"flow_score": 1.5}, {"congress_net_buy_ratio": 0.5})
+        self.assertGreater(result.score, 0)
+
+    def test_score_within_bounds(self):
+        result = score_smart_money("United States", {"flow_score": 5.0}, {"congress_net_buy_ratio": 1.0})
+        self.assertLessEqual(result.score, 2.0)
+        result = score_smart_money("United States", {"flow_score": -5.0}, {"congress_net_buy_ratio": 0.0})
+        self.assertGreaterEqual(result.score, -2.0)
 
 
 class TestSignalsDemoMode(unittest.TestCase):

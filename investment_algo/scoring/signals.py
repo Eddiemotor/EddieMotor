@@ -15,7 +15,7 @@ from ..cycles.debt_cycle import assess_debt_cycle
 from ..cycles.demographic import assess_demographics
 from ..cycles.empire_cycle import assess_empire_cycle
 from ..cycles.kondratiev import assess_kondratiev
-from ..data_sources import alternative, debt, demographics, economic, empire, geopolitical, markets, money_flow, weather_climate
+from ..data_sources import alternative, debt, demographics, economic, empire, geopolitical, markets, money_flow, smart_money, weather_climate
 
 
 def score_macro(macro: dict) -> Indicator:
@@ -141,6 +141,29 @@ def score_alternative(alt: dict) -> Indicator:
     return Indicator("alternative", score, rationale, alt.get("_source", ""), alt.get("_note"))
 
 
+def score_smart_money(region: str, region_flow: dict, congress_sentiment: dict) -> Indicator:
+    flow_score = region_flow.get("flow_score", 0.0)
+    net_buy_ratio = congress_sentiment.get("congress_net_buy_ratio", 0.5)
+    congress_score = clip((net_buy_ratio - 0.5) * 6)
+    # Congress disclosures are US-specific; treat them as a full-weight
+    # signal for the US and a damped global risk-sentiment spillover
+    # elsewhere, since politically-connected US money moving into/out of
+    # risk assets is informative but less directly relevant to, say, NZ.
+    spillover_weight = 1.0 if region == "United States" else 0.4
+    score = clip(flow_score * 0.7 + congress_score * spillover_weight * 0.3)
+    rationale = [
+        f"regional flow score (manually curated from family-office/SWF public disclosures): {flow_score:+.2f}",
+        f"US Congress (STOCK Act) disclosed net-buy ratio: {net_buy_ratio:.0%} of recent transactions were buys "
+        f"(sample size {congress_sentiment.get('sample_size', 'n/a')}) -> {'full weight' if region == 'United States' else 'damped global spillover'}",
+        congress_sentiment.get("congress_disclosure_lag_note", "STOCK Act disclosures are lagging (30-45 days), not real-time"),
+    ]
+    if region_flow.get("family_office_flow_narrative"):
+        rationale.append(f"family-office context: {region_flow['family_office_flow_narrative']}")
+    if region_flow.get("sovereign_wealth_flow_narrative"):
+        rationale.append(f"sovereign wealth / dynastic capital context: {region_flow['sovereign_wealth_flow_narrative']}")
+    return Indicator("smart_money", score, rationale, region_flow.get("_source", ""), region_flow.get("_note"))
+
+
 def compute_region_signals(region: str, year: int, demo: bool) -> dict:
     macro_d = economic.get_macro(region, demo)
     mkt_d = markets.get_markets(region, demo)
@@ -152,6 +175,8 @@ def compute_region_signals(region: str, year: int, demo: bool) -> dict:
     alt_d = alternative.get_alternative(region, demo)
     demo_d = demographics.get_demographics(region, demo)
     empire_d = empire.get_empire_inputs(region)
+    smart_money_d = smart_money.get_smart_money(region, demo)
+    congress_sentiment_d = smart_money.get_congress_trade_sentiment(demo)
 
     return {
         "macro": score_macro(macro_d),
@@ -163,4 +188,5 @@ def compute_region_signals(region: str, year: int, demo: bool) -> dict:
         "geopolitical": score_geopolitical(geo_d, geo_global_d),
         "climate": score_climate(climate_d),
         "alternative": score_alternative(alt_d),
+        "smart_money": score_smart_money(region, smart_money_d, congress_sentiment_d),
     }
